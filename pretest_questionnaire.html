@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大学生心理健康教育 - 前测问卷</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E88E5',
+                        secondary: '#FF7043',
+                        neutral: '#666666',
+                        light: '#F5F7FA',
+                        success: '#4CAF50',
+                        warning: '#FFC107',
+                        danger: '#F44336'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 2px 10px rgba(0, 0, 0, 0.05)',
+                        'hover': '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    },
+                    transitionProperty: {
+                        'height': 'height',
+                        'spacing': 'margin, padding',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .scale-in {
+                animation: scaleIn 0.2s ease-out;
+            }
+            .scale-in-active {
+                animation: scaleInActive 0.1s ease-out;
+            }
+            .form-radio:checked {
+                @apply border-primary bg-primary;
+            }
+            .form-radio:focus {
+                @apply ring-2 ring-primary/30;
+            }
+            .progress-container {
+                height: 6px;
+                background: #E0E0E0;
+                border-radius: 3px;
+                overflow: hidden;
+            }
+            .progress-bar {
+                height: 100%;
+                background: #1E88E5;
+                border-radius: 3px;
+                transition: width 0.3s ease;
+            }
+            @keyframes scaleIn {
+                from {
+                    opacity: 0;
+                    transform: scale(0.95);
+                }
+                to {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+            @keyframes scaleInActive {
+                from {
+                    opacity: 0.9;
+                    transform: scale(0.98);
+                }
+                to {
+                    opacity: 1;
+                    transform: scale(1);
+                }
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <div id="page-container" class="bg-white rounded-xl shadow-card p-6 md:p-8">
+            <!-- 页面内容将通过JavaScript动态生成 -->
+        </div>
+    </div>
+
+    <script>
+        // 全局数据存储
+        const questionnaireData = {
+            studentInfo: {
+                studentId: '',
+                name: '',
+                gender: '',
+                majorClass: ''
+            },
+            mpaiData: {},
+            currentPage: 'consent',
+            startTime: null,
+            endTime: null
+        };
+
+        // 页面定义
+        const pages = {
+            consent: {
+                render: () => `
+                    <div class="text-center">
+                        <h1 class="text-2xl md:text-3xl font-bold text-primary mb-8">大学生心理健康教育</h1>
+                        <div class="bg-light p-6 rounded-lg mb-8 text-left">
+                            <h2 class="text-xl font-semibold mb-4">项目说明</h2>
+                            <p class="mb-4 text-neutral">
+                                这是为了《大学生心理健康教育》开发的课程作业。本作业旨在了解大学生的心理状态与时间规划习惯。您提供的信息仅用于教师收集作业。如果将来有研究需求，我们承诺所有信息都将匿名处理。
+                            </p>
+                            <p class="text-neutral">
+                                您的参与完全自愿。
+                            </p>
+                        </div>
+                        
+                        <div class="flex justify-center gap-6">
+                            <button id="decline-button" class="px-8 py-3 bg-white border border-neutral text-neutral rounded-lg hover:bg-gray-100 transition duration-300">
+                                退出
+                            </button>
+                            <button id="accept-button" class="px-8 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition duration-300">
+                                我已阅读并知晓所有信息，同意参与
+                            </button>
+                        </div>
+                    </div>
+                `,
+                setup: () => {
+                    document.getElementById('decline-button').addEventListener('click', () => {
+                        if (confirm('确定要退出问卷吗？')) {
+                            window.close();
+                        }
+                    });
+                    
+                    document.getElementById('accept-button').addEventListener('click', () => {
+                        questionnaireData.startTime = new Date().toISOString();
+                        questionnaireData.currentPage = 'student-info';
+                        renderCurrentPage();
+                    });
+                }
+            },
+            
+            'student-info': {
+                render: () => `
+                    <div class="text-center">
+                        <h1 class="text-2xl font-bold text-primary mb-6">大学生时间规划</h1>
+                        <h2 class="text-xl mb-8">基本信息</h2>
+                        
+                        <div class="max-w-md mx-auto text-left">
+                            <div class="mb-6">
+                                <label for="studentId" class="block mb-2 font-medium">学号</label>
+                                <input type="text" id="studentId" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition duration-300" placeholder="请输入学号">
+                            </div>
+                            
+                            <div class="mb-6">
+                                <label for="name" class="block mb-2 font-medium">姓名</label>
+                                <input type="text" id="name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition duration-300" placeholder="请输入姓名">
+                            </div>
+                            
+                            <div class="mb-6">
+                                <label class="block mb-2 font-medium">性别</label>
+                                <div class="flex gap-8">
+                                    <label class="inline-flex items-center cursor-pointer">
+                                        <input type="radio" name="gender" value="男" class="form-radio text-primary h-4 w-4">
+                                        <span class="ml-2">男</span>
+                                    </label>
+                                    <label class="inline-flex items-center cursor-pointer">
+                                        <input type="radio" name="gender" value="女" class="form-radio text-primary h-4 w-4">
+                                        <span class="ml-2">女</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-8">
+                                <label for="majorClass" class="block mb-2 font-medium">专业班级</label>
+                                <input type="text" id="majorClass" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/30 focus:border-primary outline-none transition duration-300" placeholder="请输入专业班级">
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-center gap-6">
+                            <button id="back-button" class="px-6 py-3 bg-white border border-neutral text-neutral rounded-lg hover:bg-gray-100 transition duration-300">
+                                上一步
+                            </button>
+                            <button id="next-button" class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition duration-300">
+                                下一步
+                            </button>
+                        </div>
+                    </div>
+                `,
+                setup: () => {
+                    document.getElementById('back-button').addEventListener('click', () => {
+                        questionnaireData.currentPage = 'consent';
+                        renderCurrentPage();
+                    });
+                    
+                    document.getElementById('next-button').addEventListener('click', () => {
+                        // 收集学生信息
+                        const studentId = document.getElementById('studentId').value.trim();
+                        const name = document.getElementById('name').value.trim();
+                        const gender = document.querySelector('input[name="gender"]:checked')?.value;
+                        const majorClass = document.getElementById('majorClass').value.trim();
+                        
+                        // 简单验证
+                        if (!studentId || !name || !gender || !majorClass) {
+                            alert('请填写完整的个人信息');
+                            return;
+                        }
+                        
+                        // 保存学生信息
+                        questionnaireData.studentInfo = {
+                            studentId,
+                            name,
+                            gender,
+                            majorClass
+                        };
+                        
+                        questionnaireData.currentPage = 'mpai';
+                        renderCurrentPage();
+                    });
+                }
+            },
+            
+            mpai: {
+                render: () => {
+                    const progress = 50; // 50% 进度
+                    return `
+                        <div class="">
+                            <h1 class="text-2xl font-bold text-primary mb-6 text-center">大学生心理健康教育</h1>
+                            
+                            <!-- 进度条 -->
+                            <div class="mb-8">
+                                <div class="flex justify-between text-sm text-neutral mb-1">
+                                    <span>问卷进度</span>
+                                    <span>${progress}%</span>
+                                </div>
+                                <div class="progress-container">
+                                    <div class="progress-bar" style="width: ${progress}%"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- 生活习惯调查问卷 -->
+                            <div class="mb-10">
+                                <h2 class="text-xl font-semibold mb-6 text-center">生活习惯调查问卷</h2>
+                                <p class="mb-8 text-neutral bg-light p-4 rounded-lg">
+                                    这个量表是用来了解您对手机是否有依赖性。请仔细阅读下面的句子，选择最符合您情况的选项。请注意，这里要回答的是您实际上认为您自己怎样，而不是您认为您应该怎样。答案无正确、错误或好坏之分，请按照您的真实情况来描述您自己。
+                                </p>
+                                
+                                <div class="space-y-8">
+                                    ${renderMPAIQuestions()}
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-between">
+                                <button id="back-button" class="px-6 py-3 bg-white border border-neutral text-neutral rounded-lg hover:bg-gray-100 transition duration-300">
+                                    上一步
+                                </button>
+                                <button id="submit-button" class="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition duration-300">
+                                    提交问卷
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                },
+                setup: () => {
+                    document.getElementById('back-button').addEventListener('click', () => {
+                        questionnaireData.currentPage = 'student-info';
+                        renderCurrentPage();
+                    });
+                    
+                    document.getElementById('submit-button').addEventListener('click', () => {
+                        // 收集MPAI数据
+                        collectMPAIData();
+                        
+                        // 验证所有问题都已回答
+                        if (!validateMPAIResponse()) {
+                            alert('请回答所有问题后再提交');
+                            return;
+                        }
+                        
+                        // 完成问卷
+                        questionnaireData.endTime = new Date().toISOString();
+                        saveQuestionnaireData();
+                        
+                        questionnaireData.currentPage = 'complete';
+                        renderCurrentPage();
+                    });
+                }
+            },
+            
+
+            
+            complete: {
+                render: () => {
+                    const progress = 100; // 100% 进度
+                    return `
+                        <div class="text-center">
+                            <div class="mb-8 flex justify-center">
+                                <div class="w-24 h-24 bg-success/20 rounded-full flex items-center justify-center">
+                                    <i class="fa fa-check text-4xl text-success"></i>
+                                </div>
+                            </div>
+                            
+                            <h1 class="text-2xl font-bold text-primary mb-4">问卷提交成功！</h1>
+                            <p class="text-neutral mb-8">
+                                感谢您完成全部问卷！您的回答将帮助我们更好地了解大学生的心理健康状况。
+                            </p>
+                            
+                            <div class="progress-container mx-auto max-w-md mb-8">
+                                <div class="progress-bar" style="width: ${progress}%"></div>
+                            </div>
+                            
+                            <button id="close-button" class="px-8 py-3 bg-primary text-white rounded-lg hover:bg-primary/90 transition duration-300">
+                                关闭页面
+                            </button>
+                        </div>
+                    `;
+                },
+                setup: () => {
+                    document.getElementById('close-button').addEventListener('click', () => {
+                        // 如果在浏览器中运行，可以提示用户关闭页面
+                        if (confirm('问卷已完成，确定要关闭页面吗？')) {
+                            window.close();
+                        }
+                    });
+                }
+            }
+        };
+
+        // 渲染MPAI量表问题
+        function renderMPAIQuestions() {
+            const mpaiQuestions = [
+                '你的朋友和家人曾因为你在用手机而抱怨',
+                '有人说过你花了太多的时间在手机上面',
+                '你曾试图向其他人隐瞒你在手机上花了多长时间',
+                '你的话费超支',
+                '你发现自己使用手机的时间比本来打算的要长',
+                '你尝试在手机上少花些时间但是做不到',
+                '你从未觉得在手机上花够了时间',
+                '当在手机信号区以外呆上一阵时，你总担心会错过电话',
+                '你很难做到将手机关机',
+                '如果你有一阵子没有査看信息或者手机没有开机，你会变得焦虑',
+                '没有手机你会心神不定',
+                '如果你没有手机，你的朋友会很难联系到你',
+                '当感到被孤立时，你会用手机与别人聊天',
+                '当你感到孤独的时候，你会用手机与别人聊天',
+                '当心情低落的时候，你会玩手机来改情猪',
+                '你发现自己在有其他必须要做的事情时却沉迷于手机，为此给你带来些麻烦',
+                '在手机上耗费的时间直接导致你的办事效率降低'
+            ];
+            
+            let html = '';
+            mpaiQuestions.forEach((question, index) => {
+                const questionNumber = index + 1;
+                html += `
+                    <div class="question-container p-4 border border-gray-100 rounded-lg hover:shadow-hover transition-shadow duration-300">
+                        <div class="mb-4 font-medium">${questionNumber}. ${question}</div>
+                        <div class="flex flex-wrap gap-y-3 gap-x-6">
+                            ${[1, 2, 3, 4, 5].map(option => `
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="mpai-${questionNumber}" value="${option}" class="form-radio text-primary h-4 w-4">
+                                    <span class="ml-2">${getMPAIOptionText(option)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            return html;
+        }
+        
+        // 获取MPAI选项文本
+        function getMPAIOptionText(value) {
+            const options = ['从不', '偶尔', '有时', '经常', '总是'];
+            return options[value - 1] || '';
+        }
+        
+        // 渲染STAI量表问题
+        function renderSTAIQuestions() {
+            const staiQuestions = [
+                '我感到愉快',
+                '我感到神经过敏和不安',
+                '我感到自我满足',
+                '我希望能像别人那样高兴',
+                '我感到我像衰竭一样',
+                '我感到很宁静',
+                '我是平静的、冷静的和泰然自若的',
+                '我感到困难意义堆集起来，因此无法克服',
+                '我过分忧虑一件事，实际这些事无关紧要',
+                '我是高兴的',
+                '我的思想处于混乱状态',
+                '我缺乏自信心',
+                '我感到安全',
+                '我容易做出决断',
+                '我感到不合适',
+                '我是满足的',
+                '一些不重要的思想总缠绕着我，并打扰我',
+                '我产生的沮丧是如此强烈，以至我不能从思想中排出它们',
+                '我是一个镇定的人',
+                '当我考虑我目前的事情和利益时，我就陷入紧张状态'
+            ];
+            
+            let html = '';
+            staiQuestions.forEach((question, index) => {
+                const questionNumber = index + 1;
+                html += `
+                    <div class="question-container p-4 border border-gray-100 rounded-lg hover:shadow-hover transition-shadow duration-300">
+                        <div class="mb-4 font-medium">${questionNumber}. ${question}</div>
+                        <div class="flex flex-wrap gap-y-3 gap-x-6">
+                            ${[1, 2, 3, 4].map(option => `
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="radio" name="stai-${questionNumber}" value="${option}" class="form-radio text-primary h-4 w-4">
+                                    <span class="ml-2">${getSTAIOptionText(option)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+            return html;
+        }
+        
+        // 获取STAI选项文本
+        function getSTAIOptionText(value) {
+            const options = ['完全没有', '有些', '中等', '非常明显'];
+            return options[value - 1] || '';
+        }
+        
+        // 收集MPAI数据
+        function collectMPAIData() {
+            for (let i = 1; i <= 17; i++) {
+                const selectedOption = document.querySelector(`input[name="mpai-${i}"]:checked`);
+                questionnaireData.mpaiData[i] = selectedOption ? parseInt(selectedOption.value) : null;
+            }
+        }
+        
+
+        
+        // 验证MPAI回答
+        function validateMPAIResponse() {
+            for (let i = 1; i <= 17; i++) {
+                if (questionnaireData.mpaiData[i] === null || questionnaireData.mpaiData[i] === undefined) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        
+
+        
+        // 保存问卷数据
+        function saveQuestionnaireData() {
+            const completeData = {
+                studentInfo: questionnaireData.studentInfo,
+                mpaiData: questionnaireData.mpaiData,
+                startTime: questionnaireData.startTime,
+                endTime: questionnaireData.endTime,
+                completionTime: new Date().toISOString()
+            };
+            
+            // 在实际应用中，这里可以发送数据到服务器
+            // 现在我们先保存在localStorage中作为示例
+            const storageKey = `pretest_${questionnaireData.studentInfo.studentId}`;
+            localStorage.setItem(storageKey, JSON.stringify(completeData));
+            
+            // 输出到控制台，方便查看
+            console.log('问卷数据已保存:', completeData);
+            
+            // 模拟发送数据到服务器的函数
+            // sendDataToServer(completeData);
+        }
+        
+        // 模拟发送数据到服务器
+        function sendDataToServer(data) {
+            // 实际实现中，这里可以使用fetch或axios等方法发送数据
+            console.log('准备发送数据到服务器...');
+            // fetch('/api/submit-questionnaire', {
+            //     method: 'POST',
+            //     headers: {
+            //         'Content-Type': 'application/json'
+            //     },
+            //     body: JSON.stringify(data)
+            // })
+            // .then(response => response.json())
+            // .then(result => {
+            //     console.log('数据发送成功:', result);
+            // })
+            // .catch(error => {
+            //     console.error('数据发送失败:', error);
+            // });
+        }
+
+        // 渲染当前页面
+        function renderCurrentPage() {
+            const container = document.getElementById('page-container');
+            const currentPage = pages[questionnaireData.currentPage];
+            
+            if (currentPage) {
+                // 添加过渡效果
+                container.classList.add('scale-in');
+                setTimeout(() => {
+                    container.innerHTML = currentPage.render();
+                    container.classList.remove('scale-in');
+                    container.classList.add('scale-in-active');
+                    currentPage.setup();
+                }, 100);
+            }
+        }
+
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCurrentPage();
+        });
+    </script>
+</body>
+</html>
